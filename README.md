@@ -62,3 +62,11 @@ utilities = model.utilities(extractor.transform(test[0].patches))
 ```
 
 Traces 0 and 1 reuse all 100 candidate sets and agree on one choice. With those traces as training data, accuracy on trace 2 was 2% for the full model, 4% for PCA, and 0% for feature selection, against 5% expected from uniform guessing. The fitted preference for patches with fewer unusually bright pixels appeared in both training traces. The held-out results leave a transferable patch preference unresolved.
+
+## Patch gallery
+
+Run `python3 export_patch_gallery.py` from the repository root to create `patch_gallery.pdf`. It includes every candidate from the GPT and simulated traces, with a red rectangle around each recorded selection. Use explicit trace paths to make a smaller PDF.
+
+```bash
+python3 export_patch_gallery.py data/gpt_decision_trace_*.pkl -o gpt_patch_gallery.pdf
+```
