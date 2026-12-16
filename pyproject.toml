@@ -7,7 +7,7 @@ name = "afm-patch-policy"
 version = "0.1.0"
 description = "Infer patch preferences from AFM candidate sets and recorded choices"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24"]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "scikit-image>=0.21"]
 
 [project.optional-dependencies]
 notebook = ["jupyterlab>=4", "matplotlib>=3.7", "pandas>=2"]
