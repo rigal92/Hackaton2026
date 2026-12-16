@@ -12,8 +12,7 @@ from matplotlib.patches import Rectangle
 from patch_policy import load_traces
 
 
-def draw_decision(ax, decision):
-    patches = decision.patches
+def draw_patch_grid(ax, patches, selected_candidate, *, interpolation="nearest"):
     _, height, width = patches.shape
     columns = min(5, len(patches))
     rows = (len(patches) + columns - 1) // columns
@@ -29,7 +28,7 @@ def draw_decision(ax, decision):
         x = column * horizontal_stride + 2
         y = row * vertical_stride + 2
         sheet[y : y + height, x : x + width] = patch
-        selected = candidate == decision.selected
+        selected = candidate == selected_candidate
         color = "#c51f30" if selected else "#333333"
         ax.text(x + (width - 1) / 2, y + height + 2.4, str(candidate),
                 ha="center", va="center", color=color, fontsize=8,
@@ -38,10 +37,14 @@ def draw_decision(ax, decision):
             ax.add_patch(Rectangle((x - 0.8, y - 0.8), width + 0.6, height + 0.6,
                                    fill=False, edgecolor=color, linewidth=2))
 
-    ax.imshow(sheet, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+    ax.imshow(sheet, cmap="gray", vmin=0, vmax=1, interpolation=interpolation)
+    ax.set_axis_off()
+
+
+def draw_decision(ax, decision):
+    draw_patch_grid(ax, decision.patches, decision.selected)
     ax.set_title(f"Step {decision.step}   ·   Selected {decision.selected}   ·   Score {decision.score}   ·   Position {decision.position}",
                  fontsize=11, loc="left")
-    ax.set_axis_off()
 
 
 def export_gallery(paths, output):
