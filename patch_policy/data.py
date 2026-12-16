@@ -16,6 +16,8 @@ class Decision:
     step: int
     patches: np.ndarray
     selected: int
+    score: float | None
+    position: tuple
 
 
 def load_traces(paths: Iterable[str | Path]) -> list[Decision]:
@@ -40,7 +42,8 @@ def load_traces(paths: Iterable[str | Path]) -> list[Decision]:
                 or not 0 <= selected < len(patches)
             ):
                 raise ValueError(f"{path}, step {step}: invalid patches or selection")
-            decisions.append(Decision(path.stem, step, patches, selected))
+            score = record["score"]if "score" in record else None
+            decisions.append(Decision(path.stem, step, patches, selected, score, record["position"]))
     if not decisions:
         raise ValueError("No decisions found")
     return decisions
