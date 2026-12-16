@@ -10,12 +10,12 @@ import time
 
 import numpy as np
 import pandas as pd
-import features
+from patch_policy import features
 
 OUT = Path('results')
 DECISION = ['trace_type', 'trace_id', 'step']
 FROZEN = {
-    'features.py': 'fca2d241810db5177d4f844383b57e160f1a7e71d2ed87f66ce60a076cb25b0c',
+    'patch_policy/features.py': '37502565de90ad69b874dd6d64ceefe6db6f091f79cc3f2d8dd8c7d0fe522baa',
     'feature_definitions.csv': '78a9032023e1f8d8de6e0afa8accb9d12799d338a3d90e60c379b316f98376f2',
 }
 
