@@ -72,3 +72,25 @@ Run `python3 export_patch_gallery.py` from the repository root to create `patch_
 ```bash
 python3 export_patch_gallery.py data/gpt_decision_trace_*.pkl -o gpt_patch_gallery.pdf
 ```
+
+With Matplotlib and `igor2` installed, run `python3 export_patch_analysis.py` to create `patch_analysis.pdf`. Each decision gets one page with all six AFM channels side by side and a red outline around the selected candidate in each channel. Pass explicit trace paths to export a subset.
+
+## Extract all AFM channels for each candidate
+
+Pass `add_patch_traces` a scan in `(channel, y, x)` order and the decisions returned by `load_traces`. For the supplied IBW scan, transposing the wave axes aligns the channels with the recorded patches.
+
+```python
+from igor2 import binarywave
+from patch_policy import add_patch_traces, load_traces
+
+scan = binarywave.load("data/scan_main_0000.ibw")["wave"]["wData"]
+img = scan.transpose(2, 1, 0)
+trace = load_traces(["data/gpt_decision_trace_0.pkl"])
+expanded = add_patch_traces(img, trace)
+
+decision = expanded[0]
+selected_channels = decision.patches[decision.selected]  # (channel, y, x)
+selected_origin = decision.position[decision.selected]   # top-left (x, y)
+```
+
+Each expanded decision retains its step, selected index, and score. Its `position` list follows candidate order, and its `patches` array has shape `(candidate, channel, y, x)`. The extracted pixels retain the scan's intensity values.
