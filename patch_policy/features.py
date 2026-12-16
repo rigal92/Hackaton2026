@@ -613,3 +613,17 @@ class PatchFeatures:
             ScoredDecision(d.trace, d.step, self.transform(d.patches), d.selected)
             for d in decisions
         ]
+
+
+def calc_features(patch: np.ndarray, functions: dict, suffix:str|None)-> np.ndarray:
+    """Return a matrix with one row per patch and one column per feature."""
+    patch = np.asarray(patch, dtype=float)
+    if patch.ndim != 2 or min(patch.shape) < 2 or not np.isfinite(patch).all():
+        raise ValueError("Each patch must be a finite 2-D image of at least 2 × 2 pixels")
+    row = {}
+    for name, function in functions.items():
+        value = np.asarray(function(patch), dtype=float)
+        if value.ndim or not np.isfinite(value):
+            raise ValueError(f"Feature {name!r} must return one finite number")
+        row[name+suffix] = float(value)
+    return row
