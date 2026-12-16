@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .model import ChoiceModel
+
 
 @dataclass(frozen=True)
 class Prediction:
@@ -42,3 +44,39 @@ def evaluate(model, decisions):
         "log_loss": float(np.mean([p.log_loss for p in predictions])),
         "random_log_loss": float(np.mean(np.log(counts))),
     }
+
+
+@dataclass(frozen=True)
+class TraceFit:
+    model: ChoiceModel
+    train_count: int
+    predictions: list[Prediction]
+    metrics: dict[str, int | float]
+
+
+def fit_by_trace(decisions, feature_names, *, train_fraction=0.8, **model_options):
+    """Fit one choice model per trace and evaluate its later decisions.
+
+    Decisions are sorted by step within each trace. Each split uses only that
+    trace's earlier decisions to learn scaling, feature reduction, and weights.
+    Additional keyword arguments configure each new ChoiceModel.
+    """
+    if not 0 < train_fraction < 1:
+        raise ValueError("train_fraction must be between zero and one")
+    feature_names = tuple(feature_names)
+    groups = {}
+    for decision in decisions:
+        groups.setdefault(decision.trace, []).append(decision)
+    if not groups:
+        raise ValueError("Provide at least one trace")
+
+    results = {}
+    for trace, group in sorted(groups.items()):
+        group.sort(key=lambda decision: decision.step)
+        if len(group) < 2:
+            raise ValueError(f"{trace!r} needs at least two decisions")
+        split = max(1, int(len(group) * train_fraction))
+        model = ChoiceModel(**model_options).fit(group[:split], feature_names)
+        predictions, metrics = evaluate(model, group[split:])
+        results[trace] = TraceFit(model, split, predictions, metrics)
+    return results

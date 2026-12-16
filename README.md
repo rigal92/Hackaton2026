@@ -45,6 +45,8 @@ jupyter lab patch_policy_analysis.ipynb
 
 The notebook compares a full conditional logit model, a PCA-reduced model, and a model refitted on selected original features. Edit `feature_functions` to test a new scalar feature, or change the trace files to study another recorded policy. The GPT traces contain selections without recorded scores. The fitted utility is the score the package assigns to a candidate.
 
+The individual-trace section uses `fit_by_trace` to fit every matching GPT and simulated trace separately. The default split trains on the first 80% of each trace and evaluates on its remaining steps. The notebook shows each trace's signed feature weights, retained features, and accuracy.
+
 ```python
 from pathlib import Path
 
