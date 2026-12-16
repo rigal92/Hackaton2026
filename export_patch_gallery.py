@@ -39,7 +39,7 @@ def draw_decision(ax, decision):
                                    fill=False, edgecolor=color, linewidth=2))
 
     ax.imshow(sheet, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
-    ax.set_title(f"Step {decision.step}   ·   Selected {decision.selected}",
+    ax.set_title(f"Step {decision.step}   ·   Selected {decision.selected}   ·   Score {decision.score}   ·   Position {decision.position}",
                  fontsize=11, loc="left")
     ax.set_axis_off()
 
