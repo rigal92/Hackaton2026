@@ -36,26 +36,29 @@ Kamyar Barakati ([kbarakati@vols.utk.edu](mailto:kbarakati@vols.utk.edu))
 
 ## Patch policy analysis
 
-Open [patch_policy_analysis.ipynb](patch_policy_analysis.ipynb) and run it from the repository root with a Python environment that has NumPy, pandas, and Matplotlib. The notebook reads the supplied trace files directly. To install the package and launch JupyterLab in a new environment, run these commands from the repository root.
+Open [patch_policy_analysis.ipynb](patch_policy_analysis.ipynb) and run it from the repository root. The notebook reads the supplied trace files directly. To install the package and its notebook dependencies and launch JupyterLab in a new environment, run these commands from the repository root.
 
 ```bash
 python3 -m pip install -e '.[notebook]'
 jupyter lab patch_policy_analysis.ipynb
 ```
 
-The notebook compares a full conditional logit model, a PCA-reduced model, and a model refitted on selected original features. Edit `feature_functions` to test a new scalar feature, or change the trace files to study another recorded policy. The GPT traces contain selections without recorded scores. The fitted utility is the score the package assigns to a candidate.
+The notebook compares a full conditional logit model, a PCA-reduced model, and a model refitted on selected original features. It computes the 12 default scalar features and the 95 [documented descriptors](feature_definitions.csv) independently on each of the six AFM channels. The comparison tables cover all channels. Change `CHANNEL` to inspect one channel's weights, per-step feature ranks, and predictions. Edit `feature_functions` to test a new scalar feature, or change the trace files to study another recorded policy. The GPT traces contain selections without recorded scores. The fitted utility is the score the package assigns to a candidate.
 
 The individual-trace section uses `fit_by_trace` to fit every matching GPT and simulated trace separately. The default split trains on the first 80% of each trace and evaluates on its remaining steps. The notebook shows each trace's signed feature weights, retained features, and accuracy.
 
 ```python
+from dataclasses import replace
 from pathlib import Path
 
 from patch_policy import ChoiceModel, PatchFeatures, evaluate, load_traces
+from patch_policy.features import DEFAULT, fit_thresholds
 
 data = Path("data")
 train = load_traces(data / f"gpt_decision_trace_{i}.pkl" for i in [0, 1])
 test = load_traces([data / "gpt_decision_trace_2.pkl"])
-extractor = PatchFeatures()
+thresholds = fit_thresholds(patch for decision in train for patch in decision.patches)
+extractor = PatchFeatures(descriptor_config=replace(DEFAULT, thresholds=thresholds))
 model = ChoiceModel(max_features=5).fit(extractor.score_decisions(train), extractor.names)
 predictions, metrics = evaluate(model, extractor.score_decisions(test))
 
@@ -63,7 +66,7 @@ predictions, metrics = evaluate(model, extractor.score_decisions(test))
 utilities = model.utilities(extractor.transform(test[0].patches))
 ```
 
-Traces 0 and 1 reuse all 100 candidate sets and agree on one choice. With those traces as training data, accuracy on trace 2 was 2% for the full model, 4% for PCA, and 0% for feature selection, against 5% expected from uniform guessing. The fitted preference for patches with fewer unusually bright pixels appeared in both training traces. The held-out results leave a transferable patch preference unresolved.
+Traces 0 and 1 reuse all 100 candidate sets and agree on one choice. The notebook reports held-out performance on trace 2, where uniform guessing would average 5% accuracy.
 
 ## Patch gallery
 
