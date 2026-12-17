@@ -40,6 +40,4 @@ Thumbs.db
 /patch_gallery.pdf
 /gpt_patch_gallery.pdf
 /patch_analysis.pdf
-
-results/feature_table.csv
-
+results/feature_table*.csv

@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "scipy>=1.10", "scikit-image>=0.21"]
 
 [project.optional-dependencies]
-notebook = ["jupyterlab>=4", "matplotlib>=3.7", "pandas>=2"]
-scoring = ["pandas>=2", "pyarrow>=12", "threadpoolctl>=3"]
+notebook = ["igor2", "jupyterlab>=4", "matplotlib>=3.7", "pandas>=2"]
+ranking = ["xgboost>=2.1", "scikit-learn>=1.4"]
 
 [tool.setuptools]
 packages = ["patch_policy"]
