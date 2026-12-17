@@ -13,7 +13,7 @@ from patch_policy.channel_analysis import analyze_channel
 DATA_DIR = Path("data")
 SCAN_FILE = DATA_DIR / "scan_main_0000.ibw"
 REFERENCE_CHANNEL = 2
-CHANNEL_NAMES = ("Height", "Amplitude 1", "Amplitude 2", "Phase 1", "Phase 2", "Frequency")
+CHANNELS = [2]
 # TRAIN_FILES = ["gpt_decision_trace_0.pkl", "gpt_decision_trace_1.pkl"]
 # TEST_FILES = ["gpt_decision_trace_2.pkl"]
 REGULARIZATION = 0.1
@@ -21,7 +21,7 @@ PCA_VARIANCE = 0.90
 MAX_FEATURES = 5
 TRACE_TRAIN_FRACTION = 0.8
 TRACE_PATTERN = "*_decision_trace_*.pkl"
-TABLE_OUT = "results/feature_table.csv"
+TABLE_OUT = "results/feature_table_CH2.csv"
 
 feature_functions = DEFAULT_FEATURES.copy()
 # Uncomment to add another scalar hypothesis and rerun from here.
@@ -30,8 +30,6 @@ feature_functions = DEFAULT_FEATURES.copy()
 
 wave = binarywave.load(str(SCAN_FILE))["wave"]["wData"]
 scan_channels = wave.transpose(2, 1, 0)
-if len(scan_channels) != len(CHANNEL_NAMES):
-    raise ValueError("Provide one channel name for each image channel")
 
 paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
 # paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
@@ -66,6 +64,8 @@ for trace in aligned:
     for idx, patches in enumerate(trace.patches):
         row = {}
         for channel, patch in enumerate(patches):
+            if channel not in CHANNELS:
+                continue
             row.update(channel_features(patch, channel))
         results[rename_trace(trace.trace), trace.step, idx, trace.selected] = row
 
@@ -74,13 +74,3 @@ df.index.names = ["trace", "step", "patch", "selected"]
 df.to_csv(TABLE_OUT)
 
 print(df)
-
-
-for index, name in enumerate(CHANNEL_NAMES):
-    print(f"Analyzing {name}", flush=True)
-    
-    # channel_results[name] = analyze_channel(
-    #     scan_channels[index], pooled_train, pooled_test, individual_traces, feature_functions,
-    #     regularization=REGULARIZATION, pca_variance=PCA_VARIANCE, max_features=MAX_FEATURES,
-    #     trace_train_fraction=TRACE_TRAIN_FRACTION,
-    # )

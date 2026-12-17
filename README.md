@@ -68,6 +68,21 @@ utilities = model.utilities(extractor.transform(test[0].patches))
 
 Traces 0 and 1 reuse all 100 candidate sets and agree on one choice. The notebook reports held-out performance on trace 2, where uniform guessing would average 5% accuracy.
 
+Run `python3 fit_feature_table.py` to fit conditional logistic regression from the saved feature table and write the PDF report. Each decision is a choice set. The model assigns a probability to each candidate by normalizing its linear utility over the candidates at that step. The table's `selected` column supplies the chosen candidate. The report compares raw features, PCA features, and within-decision feature ranks under the same regression objective.
+
+The estimator is available as `from patch_policy import ConditionalLogisticRegression`. `ChoiceModel` is an alias for the same estimator.
+
+Use `ConditionalLogisticRegression(penalty="l1", regularization=0.1)` for Lasso. The report fits Lasso on the same features and splits as the full model and shows how many coefficients are nonzero.
+
+The PDF also reports five-fold cross-validation per trace for each feature representation, with all channels combined and each channel fitted independently. All candidates at a step stay together, and each fold holds out a contiguous block of steps. Every step is tested once.
+
+Install the optional ranking dependencies and add `--xgboost` to include pairwise XGBoost Ranker results in the same report. It uses the chosen patch as the relevant candidate in each decision group. The PDF reports top-1 accuracy and the fraction of alternatives the chosen patch outranks, counting ties as half a win.
+
+```bash
+python3 -m pip install -e '.[notebook,ranking]'
+python3 fit_feature_table.py --xgboost
+```
+
 ## Patch gallery
 
 Run `python3 export_patch_gallery.py` from the repository root to create `patch_gallery.pdf`. It includes every candidate from the GPT and simulated traces, with a red rectangle around each recorded selection. Use explicit trace paths to make a smaller PDF.
