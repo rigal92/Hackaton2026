@@ -143,11 +143,10 @@ class ConditionalLogisticRegression:
 
     Set rank_features to use within-set feature ranks from zero to one.
     Use at most one reduction. PCA keeps a fixed count or enough components
-    to explain the given fraction of training variance. Feature selection refits on the original
-    features with the largest absolute full-model standardized coefficients.
+    to explain the given fraction of training variance.
     """
 
-    def __init__(self, *, regularization=0.1, pca_variance=None, max_features=None,
+    def __init__(self, *, regularization=0.1, pca_variance=None,
                  pca_components=None, rank_features=False, penalty="l2"):
         if not np.isfinite(regularization) or regularization <= 0:
             raise ValueError("regularization must be finite and positive")
@@ -155,19 +154,14 @@ class ConditionalLogisticRegression:
             raise ValueError("penalty must be 'l1' or 'l2'")
         if pca_variance is not None and not 0 < pca_variance <= 1:
             raise ValueError("pca_variance must be in (0, 1]")
-        if sum(option is not None for option in (pca_variance, pca_components, max_features)) > 1:
+        if pca_variance is not None and pca_components is not None:
             raise ValueError("Use only one dimensionality reduction option")
         if pca_components is not None:
             pca_components = operator.index(pca_components)
             if pca_components < 1:
                 raise ValueError("pca_components must be positive")
-        if max_features is not None:
-            max_features = operator.index(max_features)
-            if max_features < 1:
-                raise ValueError("max_features must be positive")
         self.regularization = regularization
         self.pca_variance = pca_variance
-        self.max_features = max_features
         self.pca_components = pca_components
         self.rank_features = rank_features
         self.penalty = penalty
@@ -175,7 +169,7 @@ class ConditionalLogisticRegression:
     def fit(self, decisions, feature_names):
         """Learn all scaling, reduction and coefficients from these decisions."""
         training = _training_arrays(decisions, feature_names, rank_features=self.rank_features)
-        _, _, active, standardized, sizes, selected = training
+        _, _, active, standardized, _, _ = training
         basis = np.eye(len(active))
         retained = active
         explained = None
@@ -189,11 +183,6 @@ class ConditionalLogisticRegression:
             explained = cumulative[dimensions - 1]
             basis = vectors[:, :dimensions]
             retained = None
-        elif self.max_features is not None and self.max_features < len(active):
-            initial = _fit_weights(standardized, sizes, selected, self.regularization)
-            indices = np.argsort(-np.abs(initial), kind="stable")[: self.max_features]
-            basis = basis[:, indices]
-            retained = active[indices]
 
         return self._fit_basis(training, basis, retained, explained)
 
@@ -255,15 +244,3 @@ class ConditionalLogisticRegression:
 
     def utilities(self, features):
         return self.contributions(features).sum(axis=1)
-
-    def predict_proba(self, features):
-        scores = self.utilities(features)
-        weights = np.exp(scores - scores.max())
-        return weights / weights.sum()
-
-    def predict(self, features):
-        """Return the index of the highest-utility candidate."""
-        return int(np.argmax(self.utilities(features)))
-
-
-ChoiceModel = ConditionalLogisticRegression

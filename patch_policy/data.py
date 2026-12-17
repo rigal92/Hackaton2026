@@ -1,6 +1,5 @@
 """Read candidate sets and their recorded choices."""
 
-import hashlib
 import operator
 import pickle
 from collections.abc import Iterable, Mapping
@@ -47,38 +46,3 @@ def load_traces(paths: Iterable[str | Path]) -> list[Decision]:
     if not decisions:
         raise ValueError("No decisions found")
     return decisions
-
-
-def _patch_key(patch):
-    values = np.asarray(patch, dtype="<f8")
-    return values.shape, hashlib.sha256(values.tobytes()).digest()
-
-
-@dataclass(frozen=True)
-class Overlap:
-    shared_candidate_sets: int
-    shared_patch_instances: int
-    test_decisions: int
-    test_patch_instances: int
-
-
-def audit_overlap(train: Iterable[Decision], test: Iterable[Decision]) -> Overlap:
-    """Count test decisions and patch instances exactly repeated in training.
-
-    Candidate sets are compared regardless of candidate order, retaining duplicates.
-    """
-    train_patches = set()
-    train_sets = set()
-    for decision in train:
-        keys = tuple(sorted(map(_patch_key, decision.patches)))
-        train_patches.update(keys)
-        train_sets.add(keys)
-
-    shared_sets = shared_patches = test_decisions = test_patches = 0
-    for decision in test:
-        keys = tuple(sorted(map(_patch_key, decision.patches)))
-        shared_sets += keys in train_sets
-        shared_patches += sum(key in train_patches for key in keys)
-        test_decisions += 1
-        test_patches += len(keys)
-    return Overlap(shared_sets, shared_patches, test_decisions, test_patches)

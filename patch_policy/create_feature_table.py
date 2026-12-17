@@ -1,41 +1,27 @@
+"""Extract the feature table for the configured AFM scan channels."""
 
 from pathlib import Path
-import matplotlib.pyplot as plt
+
 import numpy as np
 import pandas as pd
 from igor2 import binarywave
-from IPython.display import display
 
-from patch_policy import DEFAULT_FEATURES, add_patch_traces, audit_overlap, load_traces
+from patch_policy import DEFAULT_FEATURES, add_patch_traces, load_traces
 from patch_policy.features import calc_features, extract_features
-from patch_policy.channel_analysis import analyze_channel
 
 DATA_DIR = Path("data")
 SCAN_FILE = DATA_DIR / "scan_main_0000.ibw"
 REFERENCE_CHANNEL = 2
-CHANNELS = [2]
-# TRAIN_FILES = ["gpt_decision_trace_0.pkl", "gpt_decision_trace_1.pkl"]
-# TEST_FILES = ["gpt_decision_trace_2.pkl"]
-REGULARIZATION = 0.1
-PCA_VARIANCE = 0.90
-MAX_FEATURES = 5
-TRACE_TRAIN_FRACTION = 0.8
+CHANNELS = [0,2,4,5]
 TRACE_PATTERN = "*_decision_trace_*.pkl"
-TABLE_OUT = "results/feature_table_CH2.csv"
-
-feature_functions = DEFAULT_FEATURES.copy()
-# Uncomment to add another scalar hypothesis and rerun from here.
-# feature_functions["mean_absolute_deviation"] = lambda p: np.abs(p - p.mean()).mean()
-
+TABLE_OUT = "results/feature_table_reducedCH.csv"
 
 wave = binarywave.load(str(SCAN_FILE))["wave"]["wData"]
 scan_channels = wave.transpose(2, 1, 0)
 
 paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
-# paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
 traces = load_traces(paths)
 aligned = add_patch_traces(scan_channels, traces, ref_channel=REFERENCE_CHANNEL)
-# print(aligned[1].patches.shape)
 
 def rename_trace(name):
     return name.replace("gpt_decision_trace", "gpt").replace("simulated_decision_trace", "sim")
@@ -49,7 +35,7 @@ def channel_features(patch, channel):
     key = (channel, patch.shape, patch.tobytes())
     if key not in feature_cache:
         suffix = f"_ch{channel}"
-        values = calc_features(patch, feature_functions, suffix=suffix)
+        values = calc_features(patch, DEFAULT_FEATURES, suffix=suffix)
 
         # The descriptors expect [0, 1] intensities. Use one scale per scan channel.
         span = channel_range[channel]

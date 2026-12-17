@@ -103,28 +103,3 @@ def add_patch_traces(
             patches=np.stack(patches),
         ))
     return expanded
-
-
-# import matplotlib.pyplot as plt
-# from patch_policy import load_traces
-# from igor2 import binarywave
-# import numpy as np
-
-# ibw = binarywave.load("data/scan_main_0000.ibw")
-# wave = ibw["wave"]
-# data = np.array(
-#     wave["wData"]
-# )
-# print(data[0])
-
-
-# img_data = np.moveaxis(data,-1, 0)
-# img = img_data[2].T
-# img = (img - img.min()) / (img.max() - img.min())
-
-# t = load_traces(["data/gpt_decision_trace_0.pkl"])[0]
-# selected = t.patches[t.selected]
-# position = t.position
-
-# print(find_patch(selected, img))
-# print(position)

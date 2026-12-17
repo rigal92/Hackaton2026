@@ -1,15 +1,12 @@
 """AFM patch features. See feature_definitions.csv for descriptor conventions."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
 from skimage.morphology import h_maxima
-
-from .data import Decision
-
 
 Feature = Callable[[np.ndarray], float]
 
@@ -547,72 +544,12 @@ def extract_features(patch, config=DEFAULT):
             **morphology_features(patch, config), **texture_features(patch, config)}
 
 
-DESCRIPTOR_NAMES = (
-    *(f"{group}{index:02}" for group, count in (("A", 12), ("B", 5), ("C", 10), ("D", 11))
-      for index in range(1, count + 1)),
-    *(f"E{index:02}{suffix}" for index in range(1, 23)
-      for suffix in (("_global", "_otsu") if index <= 10 or 13 <= index <= 16
-                     else ("",))),
-    *(f"F{index:02}" for index in range(1, 22)),
-)
-
-
 @dataclass(frozen=True)
 class ScoredDecision:
     trace: str
     step: int
     features: np.ndarray
     selected: int
-
-
-class PatchFeatures:
-    """Run scalar patch features and optionally append the Amplitude2 descriptors.
-
-    With a descriptor configuration, undefined descriptor values are encoded
-    as zero for model input. The raw extract_features API preserves their NaNs.
-    """
-
-    def __init__(
-        self, functions: Mapping[str, Feature] | None = None,
-        *, descriptor_config: FeatureConfig | None = None,
-    ):
-        self._functions = dict(DEFAULT_FEATURES if functions is None else functions)
-        self._descriptor_config = descriptor_config
-        descriptor_names = DESCRIPTOR_NAMES if descriptor_config is not None else ()
-        if self._functions.keys() & set(descriptor_names):
-            raise ValueError("Scalar feature names must be distinct from descriptor IDs")
-        self.names = (*self._functions, *descriptor_names)
-        if not self.names:
-            raise ValueError("Provide at least one feature function")
-
-    def transform(self, patches: Iterable[np.ndarray]) -> np.ndarray:
-        """Return a matrix with one row per patch and one column per feature."""
-        rows = []
-        for patch in patches:
-            patch = np.asarray(patch, dtype=float)
-            if patch.ndim != 2 or min(patch.shape) < 2 or not np.isfinite(patch).all():
-                raise ValueError("Each patch must be a finite 2-D image of at least 2 × 2 pixels")
-            row = []
-            for name, function in self._functions.items():
-                value = np.asarray(function(patch), dtype=float)
-                if value.ndim or not np.isfinite(value):
-                    raise ValueError(f"Feature {name!r} must return one finite number")
-                row.append(float(value))
-            if self._descriptor_config is not None:
-                descriptors = extract_features(patch, self._descriptor_config)
-                values = np.array([descriptors[name] for name in DESCRIPTOR_NAMES])
-                if np.isinf(values).any():
-                    raise ValueError("Amplitude2 descriptors must be finite or undefined")
-                values[np.isnan(values)] = 0.0
-                row.extend(values)
-            rows.append(row)
-        return np.asarray(rows, dtype=float).reshape(-1, len(self.names))
-
-    def score_decisions(self, decisions: Iterable[Decision]) -> list[ScoredDecision]:
-        return [
-            ScoredDecision(d.trace, d.step, self.transform(d.patches), d.selected)
-            for d in decisions
-        ]
 
 
 def calc_features(patch: np.ndarray, functions: dict, suffix:str|None)-> np.ndarray:

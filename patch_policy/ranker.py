@@ -59,7 +59,3 @@ class XGBoostRanker:
         if np.isinf(matrix).any():
             raise ValueError("Candidate features must not be infinite")
         return self.estimator_.predict(matrix)
-
-    def predict(self, features):
-        """Return the index of the highest-scoring candidate."""
-        return int(self.utilities(features).argmax())

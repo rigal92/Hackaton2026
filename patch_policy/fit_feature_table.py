@@ -40,7 +40,7 @@ def fit_feature_table(df, *, component_counts=None, cv_folds=None, xgboost=False
         labels = group["selected"].unique()
         if len(labels) != 1 or labels[0] not in candidates:
             raise ValueError(f"Expected one consistent selected patch index for {trace}, step {step}")
-        # Match the feature scorer's convention for undefined descriptors.
+        # Encode undefined descriptors as zero for model input.
         values = group[feature_names].fillna(0).to_numpy(dtype=float)
         decisions.append(ScoredDecision(trace, step, values, int(labels[0])))
 

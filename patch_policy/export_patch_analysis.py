@@ -5,14 +5,44 @@ from itertools import groupby
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
 
-from export_patch_gallery import draw_patch_grid
 from patch_policy import add_patch_traces, load_traces
 
 
 CHANNEL_NAMES = ("Height", "Amplitude 1", "Amplitude 2", "Phase 1", "Phase 2", "Frequency")
+
+
+def draw_patch_grid(ax, patches, selected_candidate, *, interpolation="nearest"):
+    _, height, width = patches.shape
+    columns = min(5, len(patches))
+    rows = (len(patches) + columns - 1) // columns
+    horizontal_stride = width + 4
+    vertical_stride = height + 8
+    sheet = np.ones((rows * vertical_stride, columns * horizontal_stride))
+    # Keep one intensity scale across the alternatives in this decision.
+    low, high = patches.min(), patches.max()
+    normalized = (patches - low) / (high - low) if high > low else np.full_like(patches, 0.5)
+
+    for candidate, patch in enumerate(normalized):
+        row, column = divmod(candidate, columns)
+        x = column * horizontal_stride + 2
+        y = row * vertical_stride + 2
+        sheet[y : y + height, x : x + width] = patch
+        selected = candidate == selected_candidate
+        color = "#c51f30" if selected else "#333333"
+        ax.text(x + (width - 1) / 2, y + height + 2.4, str(candidate),
+                ha="center", va="center", color=color, fontsize=8,
+                fontweight="bold" if selected else "normal")
+        if selected:
+            ax.add_patch(Rectangle((x - 0.8, y - 0.8), width + 0.6, height + 0.6,
+                                   fill=False, edgecolor=color, linewidth=2))
+
+    ax.imshow(sheet, cmap="gray", vmin=0, vmax=1, interpolation=interpolation)
+    ax.set_axis_off()
 
 
 def draw_channel_page(decision, channel_names, page_number):
