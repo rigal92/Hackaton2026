@@ -1,5 +1,0 @@
-model,representation,scope,lam,top_1,top_2,top_3,top_5,mrr,pairwise,mean_rank,median_rank,log_loss
-global,global,full_data_training,0.01,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.08003783773468452
-within,within,full_data_training,0.01,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0798607151863049
-rank,rank,full_data_training,0.01,0.99,1.0,1.0,1.0,0.995,0.9994736842105263,1.01,1.0,0.12374744343987377
-nested,rank,full_data_training,0.01,0.99,1.0,1.0,1.0,0.995,0.9994736842105263,1.01,1.0,0.12374744343987377
