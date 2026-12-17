@@ -8,7 +8,7 @@ import pandas as pd
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.figure import Figure
 
-from patch_policy import fit_by_trace, load_traces
+from patch_policy import fit_by_trace
 from patch_policy.features import ScoredDecision
 
 
@@ -16,28 +16,28 @@ MODEL_NAMES = ("Full", "PCA")
 MODEL_COLORS = ("#233b61", "#217a74")
 
 
-def table_trace_name(stem):
-    return stem.replace("gpt_decision_trace", "gpt").replace("simulated_decision_trace", "sim")
-
-
-def fit_feature_table(df, traces):
-    """Fit full and PCA models from a table indexed by (trace, step, patch)."""
-    labels = {(table_trace_name(d.trace), d.step): d for d in traces}
+def fit_feature_table(df):
+    """Fit both models from saved features and the selected index per step."""
+    if "selected" in df.index.names:
+        df = df.reset_index(level="selected")
+    if "selected" not in df.columns:
+        raise ValueError("The feature table needs a selected column with the chosen patch index")
+    feature_names = df.columns.drop("selected")
     decisions = []
     for (trace, step), group in df.sort_index().groupby(level=["trace", "step"]):
-        decision = labels.get((trace, step))
-        if decision is None:
-            raise ValueError(f"No recorded selection for {trace}, step {step}")
         candidates = group.index.get_level_values("patch").to_numpy()
-        if not np.array_equal(candidates, np.arange(len(decision.patches))):
-            raise ValueError(f"Incomplete or duplicate candidate indices for {trace}, step {step}")
+        if not np.array_equal(candidates, np.arange(len(group))):
+            raise ValueError(f"Expected consecutive candidate indices for {trace}, step {step}")
+        labels = group["selected"].unique()
+        if len(labels) != 1 or labels[0] not in candidates:
+            raise ValueError(f"Expected one consistent selected patch index for {trace}, step {step}")
         # Match the feature scorer's convention for undefined descriptors.
-        values = group.fillna(0).to_numpy(dtype=float)
-        decisions.append(ScoredDecision(trace, step, values, decision.selected))
+        values = group[feature_names].fillna(0).to_numpy(dtype=float)
+        decisions.append(ScoredDecision(trace, step, values, int(labels[0])))
 
     return {
-        "Full": fit_by_trace(decisions, df.columns, train_fraction=0.8, regularization=0.1),
-        "PCA": fit_by_trace(decisions, df.columns, train_fraction=0.8,
+        "Full": fit_by_trace(decisions, feature_names, train_fraction=0.8, regularization=0.1),
+        "PCA": fit_by_trace(decisions, feature_names, train_fraction=0.8,
                             regularization=0.1, pca_variance=0.9),
     }
 
@@ -120,16 +120,11 @@ def write_report(output, fits, feature_count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--table", type=Path, default=Path("results/feature_table.csv"))
-    parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--output", type=Path, default=Path("results/feature_table_model_report.pdf"))
     args = parser.parse_args()
     df = pd.read_csv(args.table, index_col=["trace", "step", "patch"])
-    trace_names = set(df.index.get_level_values("trace"))
-    paths = sorted(path for path in args.data_dir.glob("*_decision_trace_*.pkl")
-                   if table_trace_name(path.stem) in trace_names)
-    print(paths)
-    fits = fit_feature_table(df, load_traces(paths))
-    write_report(args.output, fits, len(df.columns))
+    fits = fit_feature_table(df)
+    write_report(args.output, fits, len(df.columns) - 1)
     for name in MODEL_NAMES:
         for trace, result in fits[name].items():
             print(f"{trace} {name}: {result.metrics}, dimensions={result.model.n_dimensions_}")
