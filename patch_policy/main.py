@@ -33,8 +33,8 @@ scan_channels = wave.transpose(2, 1, 0)
 if len(scan_channels) != len(CHANNEL_NAMES):
     raise ValueError("Provide one channel name for each image channel")
 
-# paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
-paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
+paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
+# paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
 traces = load_traces(paths)
 aligned = add_patch_traces(scan_channels, traces, ref_channel=REFERENCE_CHANNEL)
 # print(aligned[1].patches.shape)
@@ -61,6 +61,7 @@ def channel_features(patch, channel):
     return feature_cache[key]
 
 results = {}
+
 for trace in aligned:
     for idx, patches in enumerate(trace.patches):
         row = {}
