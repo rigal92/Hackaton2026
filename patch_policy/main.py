@@ -66,10 +66,10 @@ for trace in aligned:
         row = {}
         for channel, patch in enumerate(patches):
             row.update(channel_features(patch, channel))
-        results[rename_trace(trace.trace), trace.step, idx] = row
+        results[rename_trace(trace.trace), trace.step, idx, trace.selected] = row
 
 df = pd.DataFrame.from_dict(results, orient="index")
-df.index.names = ["trace", "step", "patch"]
+df.index.names = ["trace", "step", "patch", "selected"]
 df.to_csv(TABLE_OUT)
 
 
