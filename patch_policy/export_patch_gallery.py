@@ -79,7 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("traces", type=Path, nargs="*",
                         help="Trusted trace pickle files. Defaults to all files in data/.")
-    parser.add_argument("-o", "--output", type=Path, default=Path("patch_gallery.pdf"),
+    parser.add_argument("-o", "--output", type=Path, default=Path("results/patch_gallery.pdf"),
                         help="Output PDF path.")
     args = parser.parse_args()
     paths = args.traces or sorted(Path("data").glob("*_decision_trace_*.pkl"))

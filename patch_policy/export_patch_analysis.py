@@ -72,7 +72,7 @@ def main():
                         help="AFM scan in Igor Binary Wave format.")
     parser.add_argument("--ref-channel", type=int, default=2,
                         help="Zero-based channel index used to match the recorded patches.")
-    parser.add_argument("-o", "--output", type=Path, default=Path("patch_analysis.pdf"),
+    parser.add_argument("-o", "--output", type=Path, default=Path("results/patch_analysis.pdf"),
                         help="Output PDF path.")
     args = parser.parse_args()
 
