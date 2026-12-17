@@ -7,7 +7,7 @@ from igor2 import binarywave
 from IPython.display import display
 
 from patch_policy import DEFAULT_FEATURES, add_patch_traces, audit_overlap, load_traces
-from patch_policy.features import calc_features
+from patch_policy.features import calc_features, extract_features
 from patch_policy.channel_analysis import analyze_channel
 
 DATA_DIR = Path("data")
@@ -33,8 +33,8 @@ scan_channels = wave.transpose(2, 1, 0)
 if len(scan_channels) != len(CHANNEL_NAMES):
     raise ValueError("Provide one channel name for each image channel")
 
-paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
-# paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
+# paths = sorted(DATA_DIR.glob(TRACE_PATTERN))
+paths = sorted(DATA_DIR.glob(TRACE_PATTERN))[:2]
 traces = load_traces(paths)
 aligned = add_patch_traces(scan_channels, traces, ref_channel=REFERENCE_CHANNEL)
 # print(aligned[1].patches.shape)
@@ -42,13 +42,34 @@ aligned = add_patch_traces(scan_channels, traces, ref_channel=REFERENCE_CHANNEL)
 def rename_trace(name):
     return name.replace("gpt_decision_trace", "gpt").replace("simulated_decision_trace", "sim")
 
-results = {
-    (rename_trace(trace.trace), trace.step, idx):
-        {k:v for channel in range(trace.patches.shape[1]) for k,v in calc_features(patch[channel], feature_functions, suffix=f"_ch{channel}").items()}
-        for trace in aligned 
-        for idx,patch in enumerate(trace.patches)
-    }
+channel_min = scan_channels.min(axis=(1, 2))
+channel_range = np.ptp(scan_channels, axis=(1, 2))
+feature_cache = {}
+
+
+def channel_features(patch, channel):
+    key = (channel, patch.shape, patch.tobytes())
+    if key not in feature_cache:
+        suffix = f"_ch{channel}"
+        values = calc_features(patch, feature_functions, suffix=suffix)
+
+        # The descriptors expect [0, 1] intensities. Use one scale per scan channel.
+        span = channel_range[channel]
+        normalized = (patch - channel_min[channel]) / span if span > 0 else np.zeros_like(patch)
+        values.update({f"{name}{suffix}": value for name, value in extract_features(normalized).items()})
+        feature_cache[key] = values
+    return feature_cache[key]
+
+results = {}
+for trace in aligned:
+    for idx, patches in enumerate(trace.patches):
+        row = {}
+        for channel, patch in enumerate(patches):
+            row.update(channel_features(patch, channel))
+        results[rename_trace(trace.trace), trace.step, idx] = row
+
 df = pd.DataFrame.from_dict(results, orient="index")
+df.index.names = ["trace", "step", "patch"]
 df.to_csv(TABLE_OUT)
 
 
